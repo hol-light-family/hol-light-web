@@ -74,6 +74,7 @@ CONJ_ACI_RULE
 CONJ_CANON_CONV
 CONJ_PAIR
 CONJ_TAC
+CONSTRUCTORS_DISTINCT_CONV
 CONTR
 CONTRAPOS_CONV
 CONTR_TAC
@@ -491,6 +492,7 @@ by
 can
 cases
 check
+check_axioms
 checkpoint
 choose
 chop_list
@@ -500,6 +502,8 @@ compose_insts
 concl
 conjuncts
 constants
+constructors_distinct_convs
+constructors_distinct_net
 copverb
 current_goalstack
 curry
@@ -517,7 +521,9 @@ delete_parser
 delete_user_color_printer
 delete_user_printer
 denominator
+derive_nonschematic_coinductive_relations
 derive_nonschematic_inductive_relations
+derive_strong_coinduction
 derive_strong_induction
 dest_abs
 dest_binary
@@ -587,6 +593,7 @@ find_index
 find_path
 find_term
 find_terms
+find_witnesses
 finished
 fix
 flat
@@ -783,6 +790,8 @@ net_of_thm
 new_axiom
 new_basic_definition
 new_basic_type_definition
+new_coinductive_definition
+new_coinductive_set
 new_constant
 new_definition
 new_inductive_definition
@@ -862,6 +871,7 @@ prioritize_overload
 prioritize_real
 prove
 prove_cases_thm
+prove_coinductive_relations_exist
 prove_constructors_distinct
 prove_constructors_injective
 prove_general_recursive_function_exists
@@ -900,6 +910,7 @@ reverse_interface_mapping
 rhs
 rightbin
 rotate
+satisfy_prover
 search
 self_destruct
 set_basic_congs
@@ -944,6 +955,7 @@ term_of_rat
 term_order
 term_type_unify
 term_unify
+the_coinductive_definitions
 the_definitions
 the_implicit_types
 the_inductive_definitions

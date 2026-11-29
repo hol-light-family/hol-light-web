@@ -705,8 +705,10 @@ let INT_ARITH =
 let INT_ARITH_TAC = CONV_TAC(EQT_INTRO o INT_ARITH);;
 
 let ASM_INT_ARITH_TAC =
-  REPEAT(FIRST_X_ASSUM(MP_TAC o check (not o is_forall o concl))) THEN
-  INT_ARITH_TAC;;
+  GEN_ASM_ARITH_TAC `:int` ["="; "int_lt"; "int_le"; "int_gt"; "int_ge"]
+   ["int_add"; "int_sub"; "int_mul"; "int_neg"; "int_abs"; "int_max";
+    "int_min"; "int_pow"; "int_of_num"]
+   INT_ARITH_TAC;;
 
 (* ------------------------------------------------------------------------- *)
 (* Some pseudo-definitions.                                                  *)
@@ -2183,8 +2185,8 @@ let ARITH_RULE =
 let ARITH_TAC = CONV_TAC(EQT_INTRO o ARITH_RULE);;
 
 let ASM_ARITH_TAC =
-  REPEAT(FIRST_X_ASSUM(MP_TAC o check (not o is_forall o concl))) THEN
-  ARITH_TAC;;
+  GEN_ASM_ARITH_TAC `:num` ["="; "<"; "<="; ">"; ">="]
+   ["+"; "-"; "*"; "SUC"; "PRE"] ARITH_TAC;;
 
 (* ------------------------------------------------------------------------- *)
 (* Enhanced integer procedures eliminating div and rem (replacing first one) *)
@@ -2317,8 +2319,10 @@ let INT_ARITH =
 let INT_ARITH_TAC = CONV_TAC(EQT_INTRO o INT_ARITH);;
 
 let ASM_INT_ARITH_TAC =
-  REPEAT(FIRST_X_ASSUM(MP_TAC o check (not o is_forall o concl))) THEN
-  INT_ARITH_TAC;;
+  GEN_ASM_ARITH_TAC `:int` ["="; "int_lt"; "int_le"; "int_gt"; "int_ge"]
+   ["int_add"; "int_sub"; "int_mul"; "int_neg"; "int_abs"; "int_max";
+    "int_min"; "int_pow"; "int_of_num"]
+   INT_ARITH_TAC;;
 
 (* ------------------------------------------------------------------------- *)
 (* A few miscellaneous natural number lemmas.                                *)
@@ -2739,9 +2743,40 @@ let REAL_ZPOW_LE = prove
  (`!x n. &0 <= x ==> &0 <= x zpow n`,
   SIMP_TAC[FORALL_INT_CASES; REAL_ZPOW_POW; REAL_LE_INV_EQ; REAL_POW_LE]);;
 
+let REAL_ZPOW_MONO = prove
+ (`!x m n. &1 <= x /\ m <= n ==> x zpow m <= x zpow n`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `n:int = m + (n - m)` SUBST1_TAC THENL
+   [INT_ARITH_TAC; ALL_TAC] THEN
+  ASM_SIMP_TAC[REAL_ZPOW_ADD; REAL_ARITH `&1 <= x:real ==> ~(x = &0)`] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_MUL_RID] THEN
+  MATCH_MP_TAC REAL_LE_LMUL THEN
+  ASM_SIMP_TAC[REAL_ZPOW_LE; REAL_ARITH `&1 <= x:real ==> &0 <= x`] THEN
+  SUBGOAL_THEN `n - m:int = &(num_of_int(n - m))` SUBST1_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC INT_OF_NUM_OF_INT THEN
+    ASM_REWRITE_TAC[INT_SUB_LE];
+    ASM_SIMP_TAC[REAL_ZPOW_NUM; REAL_POW_LE_1]]);;
+
 let REAL_ZPOW_LT = prove
  (`!x n. &0 < x ==> &0 < x zpow n`,
   SIMP_TAC[FORALL_INT_CASES; REAL_ZPOW_POW; REAL_LT_INV_EQ; REAL_POW_LT]);;
+
+let REAL_ZPOW_MONO_LT = prove
+ (`!x m n. &1 < x /\ m < n ==> x zpow m < x zpow n`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `n:int = m + (n - m)` SUBST1_TAC THENL
+   [INT_ARITH_TAC; ALL_TAC] THEN
+  ASM_SIMP_TAC[REAL_ZPOW_ADD; REAL_ARITH `&1 < x:real ==> ~(x = &0)`] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_MUL_RID] THEN
+  MATCH_MP_TAC REAL_LT_LMUL THEN
+  ASM_SIMP_TAC[REAL_ZPOW_LT; REAL_ARITH `&1 < x:real ==> &0 < x`] THEN
+  SUBGOAL_THEN `n - m:int = &(num_of_int(n - m))` SUBST1_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC INT_OF_NUM_OF_INT THEN
+    ASM_SIMP_TAC[INT_SUB_LE; INT_LT_IMP_LE];
+    REWRITE_TAC[REAL_ZPOW_NUM] THEN MATCH_MP_TAC REAL_POW_LT_1 THEN
+    ASM_REWRITE_TAC[GSYM INT_OF_NUM_EQ] THEN
+    ASM_SIMP_TAC[INT_OF_NUM_OF_INT; INT_SUB_LE; INT_LT_IMP_LE] THEN
+    ASM_INT_ARITH_TAC]);;
 
 let REAL_ZPOW_EQ_0 = prove
  (`!x n. x zpow n = &0 <=> x = &0 /\ ~(n = &0)`,
