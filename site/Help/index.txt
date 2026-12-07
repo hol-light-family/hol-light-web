@@ -28,7 +28,9 @@ ASM_METIS_TAC
 ASM_REAL_ARITH_TAC
 ASM_REWRITE_RULE
 ASM_REWRITE_TAC
+ASM_SAT_TAC
 ASM_SIMP_TAC
+ASM_SMT_TAC
 ASSOC_CONV
 ASSUME
 ASSUME_TAC
@@ -150,6 +152,7 @@ GEN_REWRITE_CONV
 GEN_REWRITE_RULE
 GEN_REWRITE_TAC
 GEN_SIMPLIFY_CONV
+GEN_SMT
 GEN_TAC
 GSYM
 HAS_SIZE_CONV
@@ -325,6 +328,7 @@ REAL_FIELD
 REAL_IDEAL_CONV
 REAL_INT_ABS_CONV
 REAL_INT_ADD_CONV
+REAL_INT_ELSE_RAT_CONV
 REAL_INT_EQ_CONV
 REAL_INT_GE_CONV
 REAL_INT_GT_CONV
@@ -388,6 +392,8 @@ RIGHT_BETAS
 RING
 RING_AND_IDEAL_CONV
 RULE_ASSUM_TAC
+SAT_RULE
+SAT_TAC
 SELECT_CONV
 SELECT_ELIM_TAC
 SELECT_RULE
@@ -403,6 +409,8 @@ SIMP_CONV
 SIMP_RULE
 SIMP_TAC
 SKOLEM_CONV
+SMT
+SMT_TAC
 SPEC
 SPECL
 SPEC_ALL
@@ -583,6 +591,11 @@ extend_basic_congs
 extend_basic_convs
 extend_basic_rewrites
 extend_rectype_net
+extend_smt_arith
+extend_smt_convs
+extend_smt_lemmas
+extend_smt_rewrites
+extend_smt_values
 f_f_
 fail
 file_of_string
@@ -612,6 +625,9 @@ g
 gcd
 gcd_num
 genvar
+genvar_index
+genvar_index_goal
+genvars
 get_const_type
 get_infix_status
 get_type_arity
@@ -756,6 +772,7 @@ mk_fset
 mk_fthm
 mk_fun_ty
 mk_gabs
+mk_genvar
 mk_goalstate
 mk_icomb
 mk_iff
@@ -910,6 +927,7 @@ reverse_interface_mapping
 rhs
 rightbin
 rotate
+sat_max_conflicts
 satisfy_prover
 search
 self_destruct
@@ -922,6 +940,9 @@ set_goal
 set_verbose_symbols
 setify
 shareout
+smt_depth
+smt_max_instances
+smt_theories
 some
 sort
 splitlist
@@ -933,6 +954,7 @@ ss_of_provers
 ss_of_thms
 startup_banner
 string_of_file
+string_of_small_term
 string_of_term
 string_of_thm
 string_of_type

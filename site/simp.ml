@@ -239,7 +239,9 @@ let satisfy_prover =
     let vs,bod = strip_exists tm in
     if vs = [] then failwith "satisfy_prover" else
     let facts = Lazy.force lfacts in
-    let gvs = map (genvar o type_of) vs in
+    (* The vs are renamed apart from the term and the facts, so that the     *)
+    (* matching cannot confuse them with variables of the facts.             *)
+    let gvs = genvars (tm::map concl facts) (map type_of vs) in
     let gbod = vsubst (zip gvs vs) bod in
     let i = satisfy facts gvs ([],[],[]) (conjuncts gbod) in
     prove facts (instantiate i gbod) in
@@ -368,18 +370,22 @@ let AUGMENT_SIMPSET cth (Simpset(net,prover,provers,rewmaker)) =
 (* The body of an abstraction \v. b is simplified with v as it is and, if    *)
 (* the result has a hypothesis in which v is free (a fact of the context     *)
 (* about a free variable named like v) so that ABS fails, again with a       *)
-(* genvar for v; under n such binders that took up to 2^n passes. Now the    *)
-(* first pass is abandoned as soon as a step that is sure to be part of its  *)
-(* result has such a hypothesis. The passes under way are kept on a stack of *)
-(* frames, and a step is sure to reach a frame unless a frame in between can *)
-(* still discard it: an abstraction may take the genvar route, and a         *)
-(* congruence rule may fail after a successful simplification, by GENL for   *)
-(* the bound variables of an antecedent, or by GEN_PART_MATCH when its       *)
-(* right-hand side is not a variable. Steps in side-condition proofs and     *)
-(* witness searches do not count. An antecedent fails at once in the same    *)
-(* way when its bound variables are free in a hypothesis that is sure to     *)
-(* reach it, as GENL would then make it fail. The results are the same as    *)
-(* before.                                                                   *)
+(* variable _vk for v, numbered apart from the variables of b and of the     *)
+(* hypotheses at hand (as in ABS_CONV); under n such binders that took up to *)
+(* 2^n passes. Now the first pass is abandoned as soon as a step that is     *)
+(* sure to be part of its result has such a hypothesis. The passes under way *)
+(* are kept on a stack of frames, and a step is sure to reach a frame unless *)
+(* a frame in between can still discard it: a congruence rule may fail after *)
+(* a successful simplification, by GENL for the bound variables of an        *)
+(* antecedent, or by GEN_PART_MATCH when its right-hand side is not a        *)
+(* variable. (An abstraction in between that takes the renaming route also   *)
+(* discards its first pass, but it does so at the first step with a          *)
+(* hypothesis in which its own variable is free, and the steps before that   *)
+(* one are made again in its second pass, so they do reach the frames around *)
+(* it.) Steps in side-condition proofs and witness searches do not count. An *)
+(* antecedent fails at once in the same way when its bound variables are     *)
+(* free in a hypothesis that is sure to reach it, as GENL would then make it *)
+(* fail. The results are the same as before.                                 *)
 (* ------------------------------------------------------------------------- *)
 
 exception Simp_abandon of (term list * term list * bool);;
@@ -478,21 +484,27 @@ let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
           with Failure _ -> AP_TERM l (strat ss lev r)
         else if is_abs tm then
           let v,bod = dest_abs tm in
-          let via_genvar() =
-            let gv = genvar(type_of v) in
-            let gbod = vsubst[gv,v] bod in
-            let gth = ABS gv (strat ss lev gbod) in
+          let via_fresh avoid =
+            let attempt avoid =
+              let gv = mk_genvar(genvar_index avoid,type_of v) in
+              gv,strat ss lev (vsubst[gv,v] bod) in
+            let gth =
+              let gv,gth = attempt avoid in
+              try ABS gv gth with Failure _ ->
+              let gv',gth' = attempt (avoid @ hyp gth) in
+              ABS gv' gth' in
             let gtm = concl gth in
             let l,r = dest_eq gtm in
             let v' = variant (frees gtm) v in
             let l' = alpha v' l and r' = alpha v' r in
             EQ_MP (ALPHA gtm (mk_eq(l',r'))) gth in
-          let f = ([v],[],true) in
+          let f = ([v],[],false) in
           let th =
             match (try Some(within f (strat ss lev) bod)
                    with Simp_abandon f' when f' == f -> None) with
-              Some th -> (try ABS v th with Failure _ -> via_genvar())
-            | None -> via_genvar() in
+              Some th -> (try ABS v th
+                          with Failure _ -> via_fresh(bod::hyp th))
+            | None -> via_fresh [bod] in
           commit th; th
         else failwith "GEN_SUB_CONV" in
   let rec ONCE_DEPTH_SQCONV
@@ -690,11 +702,20 @@ let empty_ss =
 
 let basic_ss =
   let rewmaker = mk_rewrites true in
+  (* The basic net with the basic congruences, made again only when one of *)
+  (* them has changed, instead of entering the congruences at every call.  *)
+  let cong_net =
+    let memo = ref ([],empty_net,empty_net) in
+    fun () ->
+      let congs = basic_congs() and net = basic_net() in
+      let congs0,net0,cnet0 = !memo in
+      if congs0 == congs && net0 == net then cnet0 else
+      let cnet = itlist net_of_cong congs net in
+      (memo := (congs,net,cnet); cnet) in
   fun thl ->
     let cthms = itlist rewmaker thl [] in
-    let net' = itlist (net_of_thm true) cthms (basic_net()) in
-    let net'' = itlist net_of_cong (basic_congs()) net' in
-  Simpset(net'',basic_prover,[satisfy_prover],rewmaker);;
+    let net' = itlist (net_of_thm true) cthms (cong_net()) in
+  Simpset(net',basic_prover,[satisfy_prover],rewmaker);;
 
 let SIMP_CONV thl = SIMPLIFY_CONV (basic_ss []) thl;;
 
